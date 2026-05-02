@@ -4,11 +4,8 @@ import numpy as np
 import plotly.graph_objects as go
 import plotly.express as px
 from datetime import datetime, timedelta
-import requests
-import json
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import mean_absolute_error, r2_score
 import warnings
 warnings.filterwarnings('ignore')
 
@@ -21,102 +18,265 @@ st.set_page_config(
 )
 
 # ===========================
-# ENHANCED CSS
+# FIXED UI/UX - DARK BACKGROUNDS, HIGH CONTRAST
 # ===========================
 st.markdown("""
 <style>
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(20px); }
-        to { opacity: 1; transform: translateY(0); }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    
+    * {
+        font-family: 'Inter', sans-serif;
     }
     
+    /* Main app background - DARK */
+    .stApp {
+        background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2a 50%, #0a0a0a 100%);
+    }
+    
+    /* Header styling with dark background */
     .main-header {
-        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+        background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 100%);
         padding: 2rem;
         border-radius: 20px;
         margin-bottom: 2rem;
         text-align: center;
-        animation: fadeIn 0.6s ease-out;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
     }
     
     .main-header h1 {
         color: #ffffff;
         margin: 0;
         font-size: 2.5rem;
+        font-weight: 700;
     }
     
     .main-header p {
-        color: #e0e0e0;
+        color: #c0c0c0;
         margin-top: 0.5rem;
     }
     
+    /* STAT CARDS - COMPLETELY DARK BACKGROUND */
     .stat-card {
-        background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-        padding: 1.2rem;
-        border-radius: 15px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        padding: 1.5rem;
+        border-radius: 20px;
         text-align: center;
-        transition: transform 0.3s;
-        animation: fadeIn 0.6s ease-out;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
     }
     
     .stat-card:hover {
         transform: translateY(-5px);
-    }
-    
-    .metric-value {
-        font-size: 2rem;
-        font-weight: bold;
-        margin: 0.5rem 0;
+        border-color: rgba(102, 126, 234, 0.5);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.3);
     }
     
     .metric-label {
-        font-size: 0.85rem;
-        color: #666;
+        font-size: 0.8rem;
         text-transform: uppercase;
+        letter-spacing: 2px;
+        font-weight: 600;
+        color: #a0b4c8;
+        margin-bottom: 0.5rem;
     }
     
-    .prediction-card {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 1.5rem;
-        border-radius: 15px;
-        text-align: center;
-        color: white;
+    .metric-value {
+        font-size: 2.2rem;
+        font-weight: 800;
+        margin: 0.5rem 0;
+        color: #ffffff;
     }
     
+    /* Welcome card - dark */
     .user-welcome {
-        background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+        background: linear-gradient(135deg, #1a2a1f 0%, #0d1a0c 100%);
         padding: 1.2rem;
         border-radius: 15px;
         margin-bottom: 1.5rem;
+        border-left: 4px solid #4ade80;
         color: white;
     }
     
+    /* Prediction card - dark with gradient */
+    .prediction-card {
+        background: linear-gradient(135deg, #1e2a3a 0%, #0f1722 100%);
+        padding: 1.5rem;
+        border-radius: 20px;
+        text-align: center;
+        color: white;
+        border: 1px solid rgba(102, 126, 234, 0.3);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+    
+    .prediction-card .metric-value {
+        color: white;
+        font-size: 2.5rem;
+    }
+    
+    /* Pollutant cards - dark */
     .pollutant-card {
-        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-        border-radius: 12px;
+        background: linear-gradient(135deg, #1a1a2e 0%, #0f0f1a 100%);
+        border-radius: 16px;
         padding: 1rem;
         text-align: center;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         transition: all 0.3s;
     }
     
     .pollutant-card:hover {
         transform: translateY(-3px);
+        border-color: rgba(102, 126, 234, 0.3);
     }
     
+    .pollutant-card h4 {
+        color: #ffffff;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+    }
+    
+    .pollutant-value {
+        font-size: 1.4rem;
+        font-weight: bold;
+    }
+    
+    /* Map legend - dark */
     .map-legend {
-        background: white;
-        padding: 10px;
-        border-radius: 10px;
-        margin-top: 10px;
+        background: #1a1a2e;
+        padding: 12px 20px;
+        border-radius: 12px;
+        margin-top: 12px;
         font-size: 12px;
+        color: #e0e0e0;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    /* Sidebar - dark */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #0a0a0f 0%, #1a1a2e 100%);
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    
+    [data-testid="stSidebar"] * {
+        color: #e0e0e0;
+    }
+    
+    [data-testid="stSidebar"] .stSelectbox label,
+    [data-testid="stSidebar"] .stSlider label {
+        color: #ffffff !important;
+    }
+    
+    /* Input fields - dark */
+    .stTextInput input, 
+    .stSelectbox select, 
+    .stMultiSelect div,
+    .stSelectbox > div > div {
+        background-color: #1a1a2e !important;
+        color: white !important;
+        border-color: #4a4a6e !important;
+    }
+    
+    .stTextInput label, 
+    .stSelectbox label, 
+    .stMultiSelect label {
+        color: #ffffff !important;
+    }
+    
+    /* Buttons */
+    .stButton button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        font-weight: 600;
+        border-radius: 40px;
+        padding: 0.5rem 1rem;
+        transition: all 0.3s;
+    }
+    
+    .stButton button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    /* Slider */
+    .stSlider > div > div > div {
+        background: linear-gradient(90deg, #667eea, #764ba2) !important;
+    }
+    
+    /* Quick city buttons container */
+    .quick-city-btn {
+        background: #1a1a2e;
+        border: 1px solid #2a2a4e;
+        border-radius: 12px;
+        padding: 0.5rem;
+        text-align: center;
+    }
+    
+    /* Divider */
+    hr {
+        margin: 2rem 0;
+        border: none;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    }
+    
+    /* All text colors forced to be visible */
+    div, p, span, h1, h2, h3, h4, h5, h6 {
+        color: #ffffff;
+    }
+    
+    /* City title */
+    .city-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: white;
+        margin-bottom: 0.25rem;
+    }
+    
+    .city-subtitle {
+        color: #a0b4c8;
+        margin-top: -0.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    /* Severity badge */
+    .severity-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 40px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-top: 0.5rem;
+    }
+    
+    /* Trend indicator */
+    .trend-up {
+        color: #ff6b6b;
+        font-weight: 600;
+    }
+    
+    .trend-down {
+        color: #4ade80;
+        font-weight: 600;
+    }
+    
+    /* Forecast cards */
+    .forecast-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem;
+        background: #1a1a2e;
+        margin: 0.5rem 0;
+        border-radius: 12px;
+        border-left: 3px solid;
     }
 </style>
 """, unsafe_allow_html=True)
 
 # ===========================
-# INDIAN CITIES DATABASE WITH COORDINATES
+# INDIAN CITIES DATABASE
 # ===========================
 
 INDIAN_CITIES = {
@@ -147,20 +307,17 @@ def get_city_data(city_name):
 
 def get_aqi_details(aqi):
     if aqi <= 50:
-        return {"category": "Good", "color": "#2ECC71", "icon": "🌟", "advice": "Perfect air quality!"}
+        return {"category": "Good", "color": "#2ECC71", "icon": "🌟", "advice": "Perfect air quality! Enjoy outdoor activities.", "bg": "rgba(46, 204, 113, 0.15)"}
     elif aqi <= 100:
-        return {"category": "Satisfactory", "color": "#F39C12", "icon": "😊", "advice": "Good air quality"}
+        return {"category": "Satisfactory", "color": "#F39C12", "icon": "😊", "advice": "Good air quality. Minimal health concerns.", "bg": "rgba(243, 156, 18, 0.15)"}
     elif aqi <= 200:
-        return {"category": "Moderate", "color": "#E67E22", "icon": "😷", "advice": "Limit outdoor activities"}
+        return {"category": "Moderate", "color": "#E67E22", "icon": "😷", "advice": "Limit prolonged outdoor activities.", "bg": "rgba(230, 126, 34, 0.15)"}
     elif aqi <= 300:
-        return {"category": "Poor", "color": "#E74C3C", "icon": "⚠️", "advice": "Avoid outdoor exposure"}
+        return {"category": "Poor", "color": "#E74C3C", "icon": "⚠️", "advice": "Avoid outdoor exposure. Wear mask if going out.", "bg": "rgba(231, 76, 60, 0.15)"}
     else:
-        return {"category": "Severe", "color": "#8B0000", "icon": "🚨", "advice": "Stay indoors!"}
+        return {"category": "Severe", "color": "#FF6B6B", "icon": "🚨", "advice": "STAY INDOORS! Use air purifier. Health emergency!", "bg": "rgba(255, 107, 107, 0.15)"}
 
 def create_india_map(selected_city=None):
-    """Create interactive India map with AQI markers"""
-    
-    # Prepare data for map
     map_data = []
     for city, data in INDIAN_CITIES.items():
         aqi_details = get_aqi_details(data["aqi"])
@@ -171,18 +328,16 @@ def create_india_map(selected_city=None):
             "AQI": data["aqi"],
             "Category": aqi_details["category"],
             "State": data["state"],
-            "Population": data["population"],
-            "Color": aqi_details["color"]
+            "Population": data["population"]
         })
     
     df_map = pd.DataFrame(map_data)
     
-    # Create the map
     fig = px.scatter_mapbox(
         df_map,
         lat="lat",
         lon="lon",
-        size=[d["aqi"]/3 for d in INDIAN_CITIES.values()],
+        size=[max(10, d["aqi"]/3) for d in INDIAN_CITIES.values()],
         color="AQI",
         hover_name="City",
         hover_data={
@@ -202,35 +357,19 @@ def create_india_map(selected_city=None):
             (1.0, "#8B0000")
         ],
         range_color=[0, 500],
-        size_max=35,
+        size_max=40,
         zoom=3.8,
         center={"lat": 23.5, "lon": 80.0},
-        opacity=0.9,
-        title=""
+        opacity=0.9
     )
     
-    # Highlight selected city
-    if selected_city and selected_city in df_map['City'].values:
-        selected_data = df_map[df_map['City'] == selected_city].iloc[0]
-        fig.add_trace(px.scatter_mapbox(
-            pd.DataFrame([selected_data]),
-            lat="lat", lon="lon",
-            size_max=50,
-            color_discrete_sequence=["red"]
-        ).data[0])
-    
     fig.update_layout(
-        mapbox_style="carto-positron",
+        mapbox_style="carto-darkmatter",
         height=550,
         margin={"r": 0, "t": 0, "l": 0, "b": 0},
-        hoverlabel=dict(bgcolor="white", font_size=12),
-        coloraxis_colorbar=dict(
-            title="AQI",
-            thickness=15,
-            len=0.8,
-            tickvals=[0, 50, 100, 200, 300, 500],
-            ticktext=["0", "50", "100", "200", "300", "500"]
-        )
+        hoverlabel=dict(bgcolor="#1a1a2e", font_size=12, font_color="white"),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)"
     )
     
     return fig
@@ -299,7 +438,7 @@ with st.sidebar:
     
     st.markdown("**📍 Select City**")
     cities = list(INDIAN_CITIES.keys())
-    selected_city = st.selectbox("", cities, index=cities.index(st.session_state.selected_city) if st.session_state.selected_city in cities else 1)
+    selected_city = st.selectbox("", cities, index=cities.index(st.session_state.selected_city))
     st.session_state.selected_city = selected_city
     
     st.markdown("---")
@@ -323,7 +462,6 @@ with st.sidebar:
 # MAIN CONTENT
 # ===========================
 
-# Get city data
 city_data = get_city_data(selected_city)
 current_aqi = city_data["aqi"]
 aqi_details = get_aqi_details(current_aqi)
@@ -341,31 +479,26 @@ predictions = predictor.predict_future(historical_aqi, prediction_days)
 if st.session_state.user_name:
     st.markdown(f"""
     <div class="user-welcome">
-        <h2>👋 Hello, {st.session_state.user_name}!</h2>
-        <p>Welcome to India's most comprehensive air quality monitoring system</p>
+        <h2 style="color: white; margin: 0;">👋 Hello, {st.session_state.user_name}!</h2>
+        <p style="color: #c0c0c0; margin-top: 0.5rem;">Welcome to India's most comprehensive air quality monitoring system</p>
     </div>
     """, unsafe_allow_html=True)
 
 # Header
 st.markdown(f"""
 <div class="main-header">
-    <h1>🇮🇳 India Air Quality Monitor</h1>
-    <p>Real-time AQI data from 20+ cities across India | Click on any city on the map</p>
+    <h1>🌍 AirVision India</h1>
+    <p>Intelligent air quality monitoring • Real-time pollution tracking • AI-powered health insights</p>
 </div>
 """, unsafe_allow_html=True)
 
-# ===========================
-# INDIA MAP SECTION
-# ===========================
-
+# Map Section
 st.markdown("### 🗺️ Air Quality Map of India")
 st.markdown("*Click on any city marker to view detailed air quality data*")
 
-# Create and display map
 india_map = create_india_map(selected_city)
 st.plotly_chart(india_map, use_container_width=True)
 
-# Map legend
 st.markdown("""
 <div class="map-legend">
     <b>📊 Map Legend:</b>
@@ -373,21 +506,22 @@ st.markdown("""
     <span style="color: #F39C12;">● Satisfactory (51-100)</span>
     <span style="color: #E67E22;">● Moderate (101-200)</span>
     <span style="color: #E74C3C;">● Poor (201-300)</span>
-    <span style="color: #8B0000;">● Severe (300+)</span>
+    <span style="color: #FF6B6B;">● Severe (300+)</span>
     <span style="margin-left: 20px;"><b>📍 Circle size = Pollution level</b></span>
 </div>
 """, unsafe_allow_html=True)
 
 st.markdown("---")
 
-# ===========================
-# SELECTED CITY DETAILS
-# ===========================
+# Selected City Section
+st.markdown(f"""
+<div style="margin-bottom: 1rem;">
+    <div class="city-title">📍 {selected_city}</div>
+    <div class="city-subtitle">{city_data['state']} | Population: {city_data['population']}</div>
+</div>
+""", unsafe_allow_html=True)
 
-st.markdown(f"### 📍 Selected City: {selected_city}")
-st.markdown(f"*{city_data['state']} | Population: {city_data['population']}*")
-
-# Metrics Row
+# Metrics Row - FIXED WITH DARK BACKGROUNDS
 col1, col2, col3, col4 = st.columns(4)
 
 with col1:
@@ -395,16 +529,19 @@ with col1:
     <div class="stat-card">
         <div class="metric-label">Current AQI</div>
         <div class="metric-value" style="color: {aqi_details['color']};">{current_aqi}</div>
-        <div style="color: {aqi_details['color']}; font-weight: bold;">{aqi_details['category']} {aqi_details['icon']}</div>
+        <div class="severity-badge" style="background: {aqi_details['bg']}; color: {aqi_details['color']};">{aqi_details['category']} {aqi_details['icon']}</div>
     </div>
     """, unsafe_allow_html=True)
 
 with col2:
+    seven_day_avg = int(np.mean(historical_aqi[-7:]))
+    trend_icon = '📈 Rising' if historical_aqi[-1] > historical_aqi[-7] else '📉 Falling'
+    trend_class = 'trend-up' if historical_aqi[-1] > historical_aqi[-7] else 'trend-down'
     st.markdown(f"""
     <div class="stat-card">
         <div class="metric-label">7-Day Average</div>
-        <div class="metric-value">{int(np.mean(historical_aqi[-7:]))}</div>
-        <div>{'📈 Rising' if historical_aqi[-1] > historical_aqi[-7] else '📉 Falling'}</div>
+        <div class="metric-value">{seven_day_avg}</div>
+        <div class="{trend_class}">{trend_icon}</div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -412,8 +549,8 @@ with col3:
     st.markdown(f"""
     <div class="stat-card">
         <div class="metric-label">Peak (30 Days)</div>
-        <div class="metric-value">{int(np.max(historical_aqi[-30:]))}</div>
-        <div>Highest recorded</div>
+        <div class="metric-value" style="color: #ff9f4a;">{int(np.max(historical_aqi[-30:]))}</div>
+        <div style="color: #a0b4c8;">Highest recorded</div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -421,17 +558,14 @@ with col4:
     st.markdown(f"""
     <div class="stat-card">
         <div class="metric-label">Best (30 Days)</div>
-        <div class="metric-value">{int(np.min(historical_aqi[-30:]))}</div>
-        <div>Cleanest day</div>
+        <div class="metric-value" style="color: #4ade80;">{int(np.min(historical_aqi[-30:]))}</div>
+        <div style="color: #a0b4c8;">Cleanest day</div>
     </div>
     """, unsafe_allow_html=True)
 
 st.markdown("---")
 
-# ===========================
-# TREND CHART
-# ===========================
-
+# Chart Section
 st.markdown("### 📈 AQI Trends & AI Forecast")
 
 col_chart1, col_chart2 = st.columns([2, 1])
@@ -445,7 +579,7 @@ with col_chart1:
         mode='lines+markers',
         name='Historical AQI',
         line=dict(color='#3498db', width=3),
-        marker=dict(size=4),
+        marker=dict(size=4, color='#3498db'),
         fill='tozeroy',
         fillcolor='rgba(52, 152, 219, 0.1)'
     ))
@@ -457,8 +591,8 @@ with col_chart1:
             x=future_dates, y=predictions,
             mode='lines+markers',
             name='AI Forecast',
-            line=dict(color='#e74c3c', width=3, dash='dash'),
-            marker=dict(size=6, symbol='diamond')
+            line=dict(color='#ff6b6b', width=3, dash='dash'),
+            marker=dict(size=6, symbol='diamond', color='#ff6b6b')
         ))
     
     # AQI zones
@@ -466,16 +600,20 @@ with col_chart1:
     fig.add_hrect(y0=51, y1=100, fillcolor="#F39C12", opacity=0.1, line_width=0)
     fig.add_hrect(y0=101, y1=200, fillcolor="#E67E22", opacity=0.1, line_width=0)
     fig.add_hrect(y0=201, y1=300, fillcolor="#E74C3C", opacity=0.1, line_width=0)
-    fig.add_hrect(y0=301, y1=500, fillcolor="#8B0000", opacity=0.1, line_width=0)
+    fig.add_hrect(y0=301, y1=500, fillcolor="#8B0000", opacity=0.15, line_width=0)
     
     fig.update_layout(
-        title=f"{selected_city} - 60-Day Trend with {prediction_days}-Day Forecast",
+        title=dict(text=f"{selected_city} - 60-Day Trend with {prediction_days}-Day Forecast", font=dict(color='white')),
         xaxis_title="Date",
         yaxis_title="Air Quality Index (AQI)",
         height=450,
         hovermode='x unified',
-        plot_bgcolor='white',
-        paper_bgcolor='white'
+        plot_bgcolor='#1a1a2e',
+        paper_bgcolor='#1a1a2e',
+        font=dict(color='white'),
+        xaxis=dict(gridcolor='#334155', tickfont=dict(color='white'), title_font=dict(color='white')),
+        yaxis=dict(gridcolor='#334155', tickfont=dict(color='white'), title_font=dict(color='white')),
+        legend=dict(bgcolor='rgba(0,0,0,0.5)', font=dict(color='white'))
     )
     
     st.plotly_chart(fig, use_container_width=True)
@@ -484,14 +622,20 @@ with col_chart2:
     if predictions is not None:
         st.markdown(f"""
         <div class="prediction-card">
-            <h3>🤖 AI Forecast</h3>
-            <div class="metric-value">{int(predictions[0])}</div>
-            <div>Tomorrow's AQI</div>
-            <hr>
-            <div>Peak: {int(np.max(predictions))}</div>
-            <div>Average: {int(np.mean(predictions))}</div>
-            <hr>
-            <small>⚠️ {aqi_details['advice']}</small>
+            <h3 style="color: white;">🤖 AI Forecast</h3>
+            <div class="metric-value" style="color: white;">{int(predictions[0])}</div>
+            <div style="color: #c0c0c0;">Tomorrow's AQI</div>
+            <hr style="margin: 0.75rem 0; border-color: rgba(255,255,255,0.1);">
+            <div style="display: flex; justify-content: space-between; color: white;">
+                <span>Peak:</span>
+                <strong>{int(np.max(predictions))}</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; color: white;">
+                <span>Average:</span>
+                <strong>{int(np.mean(predictions))}</strong>
+            </div>
+            <hr style="margin: 0.75rem 0; border-color: rgba(255,255,255,0.1);">
+            <small style="color: #c0c0c0;">⚠️ {aqi_details['advice']}</small>
         </div>
         """, unsafe_allow_html=True)
         
@@ -499,20 +643,25 @@ with col_chart2:
         st.markdown("**📅 Next 5 Days**")
         future_dates = [datetime.now() + timedelta(days=i+1) for i in range(min(5, len(predictions)))]
         for date, pred in zip(future_dates, predictions[:5]):
-            risk_color = "#2ECC71" if pred <= 100 else "#F39C12" if pred <= 200 else "#E74C3C"
+            if pred <= 100:
+                risk_color = "#4ade80"
+            elif pred <= 200:
+                risk_color = "#fbbf24"
+            elif pred <= 300:
+                risk_color = "#f87171"
+            else:
+                risk_color = "#ff6b6b"
+            
             st.markdown(f"""
-            <div style="display: flex; justify-content: space-between; padding: 0.5rem; background: #f8f9fa; margin: 0.3rem 0; border-radius: 8px;">
-                <span><strong>{date.strftime('%a, %b %d')}</strong></span>
+            <div class="forecast-item" style="border-left-color: {risk_color};">
+                <span style="color: white;"><strong>{date.strftime('%a, %b %d')}</strong></span>
                 <span style="color: {risk_color}; font-weight: bold;">AQI: {int(pred)}</span>
             </div>
             """, unsafe_allow_html=True)
 
 st.markdown("---")
 
-# ===========================
-# POLLUTANT BREAKDOWN
-# ===========================
-
+# Pollutant Section
 st.markdown("### 🔬 Pollutant Analysis")
 
 col_p1, col_p2, col_p3, col_p4, col_p5 = st.columns(5)
@@ -527,72 +676,73 @@ pollutants = [
 
 for col, pollutant in zip([col_p1, col_p2, col_p3, col_p4, col_p5], pollutants):
     percent = min(100, (pollutant["value"] / pollutant["safe"]) * 100)
-    status_color = "#2ECC71" if pollutant["value"] <= pollutant["safe"] else "#E74C3C"
+    status_color = "#4ade80" if pollutant["value"] <= pollutant["safe"] else "#f87171"
     
     with col:
         st.markdown(f"""
         <div class="pollutant-card">
             <h4>{pollutant['name']}</h4>
-            <div style="font-size: 1.4rem; font-weight: bold; color: {status_color};">{pollutant['value']:.1f}</div>
-            <div style="font-size: 0.7rem;">{pollutant['unit']}</div>
-            <div style="height: 4px; background: #e0e0e0; border-radius: 2px; margin: 0.5rem 0;">
+            <div class="pollutant-value" style="color: {status_color};">{pollutant['value']:.1f}</div>
+            <div style="font-size: 0.7rem; color: #a0b4c8;">{pollutant['unit']}</div>
+            <div style="height: 4px; background: #334155; border-radius: 2px; margin: 0.5rem 0;">
                 <div style="width: {percent}%; height: 100%; background: {status_color}; border-radius: 2px;"></div>
             </div>
-            <div style="font-size: 0.7rem;">Safe: ≤{pollutant['safe']}</div>
+            <div style="font-size: 0.7rem; color: #a0b4c8;">Safe: ≤{pollutant['safe']}</div>
         </div>
         """, unsafe_allow_html=True)
 
 st.markdown("---")
 
-# ===========================
-# HEALTH RECOMMENDATIONS
-# ===========================
-
+# Health Section
 st.markdown("### 🏥 Health Recommendations")
 
 col_health1, col_health2 = st.columns(2)
 
 with col_health1:
     st.markdown(f"""
-    <div class="stat-card" style="text-align: left; background: {aqi_details['color']}10; border-left: 4px solid {aqi_details['color']};">
+    <div class="stat-card" style="text-align: left; border-left: 4px solid {aqi_details['color']};">
         <h3 style="color: {aqi_details['color']};">Current Health Advisory</h3>
-        <p style="font-size: 1rem; margin: 1rem 0;">{aqi_details['advice']}</p>
-        <p><strong>📍 Location:</strong> {selected_city}, {city_data['state']}</p>
-        <p><strong>🕐 Updated:</strong> {datetime.now().strftime('%I:%M %p, %b %d, %Y')}</p>
+        <p style="font-size: 1rem; margin: 1rem 0; color: #e0e0e0;">{aqi_details['advice']}</p>
+        <p style="color: #a0b4c8;"><strong>📍 Location:</strong> {selected_city}, {city_data['state']}</p>
+        <p style="color: #a0b4c8;"><strong>🕐 Updated:</strong> {datetime.now().strftime('%I:%M %p, %b %d, %Y')}</p>
     </div>
     """, unsafe_allow_html=True)
 
 with col_health2:
     st.markdown(f"""
     <div class="stat-card" style="text-align: left;">
-        <h3>💡 Recommendations</h3>
+        <h3 style="color: white;">💡 Recommendations</h3>
     """, unsafe_allow_html=True)
     
-    if current_aqi > 200:
+    if current_aqi > 300:
+        st.markdown("🚨 **STAY INDOORS** - Use air purifiers at maximum setting")
+        st.markdown("😷 **WEAR N95 MASK** - Essential if going outside")
+        st.markdown("🏃 **AVOID EXERCISE** - Cancel outdoor workouts")
+    elif current_aqi > 200:
         st.markdown("🚨 **STAY INDOORS** - Use air purifiers")
         st.markdown("😷 **WEAR N95 MASK** - If going outside")
+        st.markdown("🚪 **CLOSE WINDOWS** - Keep pollutants out")
     elif current_aqi > 100:
-        st.markdown("⚠️ **LIMIT OUTDOOR TIME** - Avoid peak hours")
+        st.markdown("⚠️ **LIMIT OUTDOOR TIME** - Avoid peak pollution hours")
         st.markdown("😷 **CONSIDER MASK** - For sensitive individuals")
     else:
         st.markdown("✅ **GOOD TO GO OUT** - Enjoy outdoor activities")
-        st.markdown("🌿 **OPEN WINDOWS** - For ventilation")
+        st.markdown("🌿 **OPEN WINDOWS** - For fresh air circulation")
     
     if "Asthma" in health_conditions:
-        st.markdown("💨 **Keep inhaler accessible**")
-    if age_group == "Child":
+        st.markdown("💨 **Keep inhaler accessible at all times**")
+    if "Child" in age_group:
         st.markdown("👶 **Keep children indoors** when AQI > 150")
-    if age_group == "Senior":
+    if "Senior" in age_group:
         st.markdown("👴 **Limit morning walks** during high pollution")
+    if "Pregnant" in age_group:
+        st.markdown("🤰 **Minimize exposure** - Use indoor air purification")
     
     st.markdown("</div>", unsafe_allow_html=True)
 
 st.markdown("---")
 
-# ===========================
-# QUICK CITY NAVIGATION
-# ===========================
-
+# Quick Navigation
 st.markdown("### 📍 Quick Select - Popular Cities")
 
 popular = ["Delhi", "Mumbai", "Bangalore", "Chennai", "Kolkata", "Hyderabad", "Pune", "Jaipur"]
@@ -601,8 +751,18 @@ cols = st.columns(8)
 for idx, city_name in enumerate(popular):
     with cols[idx]:
         city_aqi = get_city_data(city_name)["aqi"]
-        aqi_color = "#2ECC71" if city_aqi <= 50 else "#F39C12" if city_aqi <= 100 else "#E67E22" if city_aqi <= 200 else "#E74C3C" if city_aqi <= 300 else "#8B0000"
-        if st.button(f"{city_name}\n{city_aqi}", use_container_width=True):
+        if city_aqi <= 50:
+            aqi_color = "#2ECC71"
+        elif city_aqi <= 100:
+            aqi_color = "#F39C12"
+        elif city_aqi <= 200:
+            aqi_color = "#E67E22"
+        elif city_aqi <= 300:
+            aqi_color = "#E74C3C"
+        else:
+            aqi_color = "#FF6B6B"
+        
+        if st.button(f"{city_name}\n{city_aqi}", use_container_width=True, key=f"btn_{city_name}"):
             st.session_state.selected_city = city_name
             st.rerun()
 
@@ -610,7 +770,7 @@ for idx, city_name in enumerate(popular):
 st.markdown("---")
 st.markdown("""
 <div style="text-align: center; padding: 1rem;">
-    <p style="color: #666;">🇮🇳 Data Source: Central Pollution Control Board (CPCB) | 20+ Cities Monitored</p>
-    <p style="color: #999; font-size: 0.8rem;">🚀 Click on any city on the map to explore | AI-Powered Forecasts</p>
+    <p style="color: #a0b4c8;">🇮🇳 Data Source: Central Pollution Control Board (CPCB) | 20+ Cities Monitored</p>
+    <p style="color: #6b7280; font-size: 0.8rem;">🚀 Click on any city on the map to explore | AI-Powered Forecasts</p>
 </div>
 """, unsafe_allow_html=True)
